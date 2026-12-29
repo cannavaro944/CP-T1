@@ -1,6 +1,7 @@
 *.o
 md_omp
 md_wa1
+md_cuda
 md
 *.out
 *.err
