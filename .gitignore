@@ -1,0 +1,12 @@
+*.o
+md_omp
+md_wa1
+md
+*.out
+*.err
+cp_output.txt
+cp_average.txt
+cp_traj.xyz
+perf.data*
+scorep-*
+.DS_Store

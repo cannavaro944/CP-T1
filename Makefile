@@ -1,15 +1,36 @@
-CC = gcc
+CXX = g++
 SRC = src/
-CFLAGS = -O3 -ffast-math -fopenmp -march=native -g -fno-omit-frame-pointer
+ARCH := $(shell uname -m)
 
-.DEFAULT_GOAL = md
+ifeq ($(ARCH),aarch64)
+MAIN_CXXFLAGS = -O3 -ffast-math -fopenmp -mcpu=a64fx -msve-vector-bits=512 -g -fno-omit-frame-pointer
+FORCE_CXXFLAGS = -O3 -ffast-math -fopenmp -mcpu=a64fx -msve-vector-bits=512 --param=aarch64-autovec-preference=sve-only -mlow-precision-div -DUSE_NR_REFINE -g -fno-omit-frame-pointer
+WA1_CXXFLAGS = -O3 -ffast-math -fopenmp -march=native -g -fno-omit-frame-pointer
+else
+MAIN_CXXFLAGS = -O3 -ffast-math -fopenmp -march=native -g -fno-omit-frame-pointer
+FORCE_CXXFLAGS = -O3 -ffast-math -fopenmp -march=native -g -fno-omit-frame-pointer
+WA1_CXXFLAGS = -O3 -ffast-math -fopenmp -march=native -g -fno-omit-frame-pointer
+endif
 
-md:     $(SRC)MD.cpp
-	$(CC) $(CFLAGS) $(SRC)MD.cpp -lm -o md
+.DEFAULT_GOAL := md_omp
+.PHONY: all clean run
+
+all: md_omp md_wa1
+
+md_omp.o: $(SRC)md_omp.cpp
+	$(CXX) $(MAIN_CXXFLAGS) -c $(SRC)md_omp.cpp -o md_omp.o
+
+md_omp_force.o: $(SRC)md_omp_force.cpp
+	$(CXX) $(FORCE_CXXFLAGS) -c $(SRC)md_omp_force.cpp -o md_omp_force.o
+
+md_omp: md_omp.o md_omp_force.o
+	$(CXX) $(MAIN_CXXFLAGS) md_omp.o md_omp_force.o -lm -o md_omp
+
+md_wa1: $(SRC)MD.cpp
+	$(CXX) $(WA1_CXXFLAGS) $(SRC)MD.cpp -lm -o md_wa1
+
+run:
+	sbatch scripts/run_omp.sh
 
 clean:
-	rm -f ./md
-
-export OMP_NUM_THREADS ?= 48
-run:    md
-	./md     < inputdata.txt
+	rm -f *.o md_omp md_wa1 md
